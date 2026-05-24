@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>Campo Vectorial AR Completo</title>
+
+<!-- AFRAME -->
+<script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+
+<!-- ARJS -->
+<script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js"></script>
+
+<style>
+
+body{
+    margin:0;
+    overflow:hidden;
+    background:black;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<a-scene
+
+embedded
+
+vr-mode-ui="enabled:false"
+
+renderer="
+antialias:true;
+precision:mediump;
+alpha:true;
+"
+
+arjs="
+trackingMethod:best;
+sourceType:webcam;
+debugUIEnabled:false;
+"
+
+>
+
+<a-entity id="cam" camera></a-entity>
+
+<script>
+
+////////////////////////////////////////////////////////////
+// ESCENA
+////////////////////////////////////////////////////////////
+
+const scene =
+document.querySelector('a-scene');
+
+////////////////////////////////////////////////////////////
+// GRUPO GENERAL
+////////////////////////////////////////////////////////////
+
+const grupo =
+document.createElement(
+'a-entity'
+);
+
+scene.appendChild(grupo);
+
+////////////////////////////////////////////////////////////
+// ESCALA
+////////////////////////////////////////////////////////////
+
+// RADIO = 4 cm
+// ALTURA = 15 cm
+
+const SCALE = 0.10;
+
+////////////////////////////////////////////////////////////
+// DISTANCIA
+////////////////////////////////////////////////////////////
+
+const OFFSET_Z = -2.3;
+
+////////////////////////////////////////////////////////////
+// ECUACION ORIGINAL
+////////////////////////////////////////////////////////////
+
+function campo(x,y,z){
+
+    ////////////////////////////////////////////////////////
+    // F(x,y,z)
+    ////////////////////////////////////////////////////////
+
+    let u = x + 2*y;
+
+    let v = y*z + 1;
+
+    let w = x - y*y;
+
+    ////////////////////////////////////////////////////////
+    // MAGNITUD
+    ////////////////////////////////////////////////////////
+
+    let mag =
+    Math.sqrt(
+        u*u +
+        v*v +
+        w*w
+    );
+
+    ////////////////////////////////////////////////////////
+    // NORMALIZAR
+    ////////////////////////////////////////////////////////
+
+    let nu = u/mag;
+
+    let nv = v/mag;
+
+    let nw = w/mag;
+
+    return {
+
+        nu,nv,nw,
+        mag
+
+    };
+
+}
+
+////////////////////////////////////////////////////////////
+// COLOR SEGUN MAGNITUD
+////////////////////////////////////////////////////////////
+
+function colorCampo(m){
+
+    if(m < 2){
+
+        return "#2563eb";
+
+    }else if(m < 4){
+
+        return "#06b6d4";
+
+    }else if(m < 6){
+
+        return "#22c55e";
+
+    }else if(m < 8){
+
+        return "#eab308";
+
+    }else{
+
+        return "#ef4444";
+
+    }
+
+}
+
+////////////////////////////////////////////////////////////
+// TEXTO
+////////////////////////////////////////////////////////////
+
+function texto(txt,x,y,z,color){
+
+    let t =
+    document.createElement(
+        'a-text'
+    );
+
+    t.setAttribute(
+        'value',
+        txt
+    );
+
+    t.setAttribute(
+        'color',
+        color
+    );
+
+    t.setAttribute(
+        'align',
+        'center'
+    );
+
+    t.setAttribute(
+        'side',
+        'double'
+    );
+
+    t.setAttribute(
+        'scale',
+        '0.15 0.15 0.15'
+    );
+
+    t.setAttribute(
+        'position',
+        `${x} ${y} ${z}`
+    );
+
+    grupo.appendChild(t);
+
+}
+
+////////////////////////////////////////////////////////////
+// FLECHA REAL 3D
+////////////////////////////////////////////////////////////
+
+function crearFlecha(x,y,z,F){
+
+    ////////////////////////////////////////////////////////
+    // COLOR
+    ////////////////////////////////////////////////////////
+
+    let color =
+    colorCampo(F.mag);
+
+    ////////////////////////////////////////////////////////
+    // TAMAÑO
+    ////////////////////////////////////////////////////////
+
+    let largo =
+    Math.min(
+        0.12,
+        0.035 + F.mag*0.004
+    );
+
+    ////////////////////////////////////////////////////////
+    // DIRECCION
+    ////////////////////////////////////////////////////////
+
+    let dirX = F.nu;
+    let dirY = F.nv;
+    let dirZ = F.nw;
+
+    ////////////////////////////////////////////////////////
+    // GRUPO FLECHA
+    ////////////////////////////////////////////////////////
+
+    let arrow =
+    document.createElement(
+        'a-entity'
+    );
+
+    ////////////////////////////////////////////////////////
+    // CUERPO
+    ////////////////////////////////////////////////////////
+
+    let shaft =
+    document.createElement(
+        'a-cylinder'
+    );
+
+    shaft.setAttribute(
+        'radius',
+        0.004
+    );
+
+    shaft.setAttribute(
+        'height',
+        largo
+    );
+
+    shaft.setAttribute(
+        'color',
+        color
+    );
+
+    ////////////////////////////////////////////////////////
+    // POSICION CUERPO
+    ////////////////////////////////////////////////////////
+
+    shaft.setAttribute(
+
+        'position',
+
+        `
+        0
+        ${largo/2}
+        0
+        `
+    );
+
+    ////////////////////////////////////////////////////////
+    // MATERIAL
+    ////////////////////////////////////////////////////////
+
+    shaft.setAttribute(
+
+        'material',
+
+        `
+        emissive:${color};
+        emissiveIntensity:1.2;
+
+        transparent:true;
+
+        opacity:0.96;
+        `
+    );
+
+    ////////////////////////////////////////////////////////
+    // PUNTA
+    ////////////////////////////////////////////////////////
+
+    let tip =
+    document.createElement(
+        'a-cone'
+    );
+
+    tip.setAttribute(
+        'radius-bottom',
+        0.014
+    );
+
+    tip.setAttribute(
+        'height',
+        0.04
+    );
+
+    tip.setAttribute(
+        'color',
+        color
+    );
+
+    ////////////////////////////////////////////////////////
+    // POSICION PUNTA
+    ////////////////////////////////////////////////////////
+
+    tip.setAttribute(
+
+        'position',
+
+        `
+        0
+        ${largo + 0.02}
+        0
+        `
+    );
+
+    ////////////////////////////////////////////////////////
+    // MATERIAL
+    ////////////////////////////////////////////////////////
+
+    tip.setAttribute(
+
+        'material',
+
+        `
+        emissive:${color};
+        emissiveIntensity:1.7;
+
+        transparent:true;
+
+        opacity:1;
+        `
+    );
+
+    ////////////////////////////////////////////////////////
+    // AGREGAR PARTES
+    ////////////////////////////////////////////////////////
+
+    arrow.appendChild(
+        shaft
+    );
+
+    arrow.appendChild(
+        tip
+    );
+
+    ////////////////////////////////////////////////////////
+    // POSICION
+    ////////////////////////////////////////////////////////
+
+    arrow.setAttribute(
+        'position',
+        `${x} ${y} ${z}`
+    );
+
+    ////////////////////////////////////////////////////////
+    // APUNTAR VECTOR
+    ////////////////////////////////////////////////////////
+
+    let targetX =
+    x + dirX;
+
+    let targetY =
+    y + dirY;
+
+    let targetZ =
+    z + dirZ;
+
+    arrow.object3D.lookAt(
+
+        new THREE.Vector3(
+
+            targetX,
+
+            targetY,
+
+            targetZ
+
+        )
+
+    );
+
+    ////////////////////////////////////////////////////////
+    // CORRECCION
+    ////////////////////////////////////////////////////////
+
+    arrow.object3D.rotateX(
+        Math.PI/2
+    );
+
+    ////////////////////////////////////////////////////////
+    // ANIMACION
+    ////////////////////////////////////////////////////////
+
+    arrow.setAttribute(
+
+        'animation',
+
+        `
+        property:scale;
+
+        dir:alternate;
+
+        dur:${1000 + Math.random()*1200};
+
+        loop:true;
+
+        easing:easeInOutSine;
+
+        from:1 1 1;
+
+        to:1.18 1.18 1.18
+        `
+    );
+
+    ////////////////////////////////////////////////////////
+    // MOVIMIENTO VECTORIAL
+    ////////////////////////////////////////////////////////
+
+    arrow.setAttribute(
+
+        'animation__flow',
+
+        `
+        property:position;
+
+        dir:alternate;
+
+        dur:${1800 + Math.random()*2000};
+
+        loop:true;
+
+        easing:easeInOutSine;
+
+        to:
+
+        ${x + dirX*0.025}
+        ${y + dirY*0.025}
+        ${z + dirZ*0.025}
+        `
+    );
+
+    ////////////////////////////////////////////////////////
+    // BRILLO PUNTA
+    ////////////////////////////////////////////////////////
+
+    tip.setAttribute(
+
+        'animation__pulse',
+
+        `
+        property:scale;
+
+        dir:alternate;
+
+        dur:${700 + Math.random()*800};
+
+        loop:true;
+
+        easing:easeInOutSine;
+
+        from:1 1 1;
+
+        to:1.35 1.35 1.35
+        `
+    );
+
+    ////////////////////////////////////////////////////////
+    // AGREGAR
+    ////////////////////////////////////////////////////////
+
+    grupo.appendChild(
+        arrow
+    );
+
+}
+
+////////////////////////////////////////////////////////////
+// GENERAR CAMPO VECTORIAL
+////////////////////////////////////////////////////////////
+
+// RADIO = 4 cm
+// ALTURA = 15 cm
+
+for(let t=0;t<=Math.PI*2;t+=0.18){
+
+    for(let h=0;h<=15;h+=0.25){
+
+        //////////////////////////////////////////////////////
+        // RADIO CONSTANTE
+        //////////////////////////////////////////////////////
+
+        let r = 4;
+
+        //////////////////////////////////////////////////////
+        // PARAMETRIZACION
+        //////////////////////////////////////////////////////
+
+        let x =
+        SCALE*r*Math.cos(t);
+
+        let y =
+        SCALE*h;
+
+        let z =
+        SCALE*r*Math.sin(t);
+
+        //////////////////////////////////////////////////////
+        // CAMPO
+        //////////////////////////////////////////////////////
+
+        let F =
+        campo(x,y,z);
+
+        //////////////////////////////////////////////////////
+        // CREAR VECTOR
+        //////////////////////////////////////////////////////
+
+        crearFlecha(
+
+            x,
+
+            y,
+
+            z + OFFSET_Z,
+
+            F
+
+        );
+
+    }
+
+}
+
+////////////////////////////////////////////////////////////
+// CREAR EJE
+////////////////////////////////////////////////////////////
+
+function eje(color,x,y,z,rx,ry,rz,h){
+
+    let e =
+    document.createElement(
+        'a-cylinder'
+    );
+
+    e.setAttribute(
+        'radius',
+        0.0025
+    );
+
+    e.setAttribute(
+        'height',
+        h
+    );
+
+    e.setAttribute(
+        'color',
+        color
+    );
+
+    e.setAttribute(
+        'position',
+        `${x} ${y} ${z}`
+    );
+
+    e.setAttribute(
+        'rotation',
+        `${rx} ${ry} ${rz}`
+    );
+
+    grupo.appendChild(e);
+
+}
+
+////////////////////////////////////////////////////////////
+// EJES
+////////////////////////////////////////////////////////////
+
+eje(
+    "#ff0000",
+    0.4,
+    0,
+    OFFSET_Z,
+    0,
+    0,
+    90,
+    0.8
+);
+
+eje(
+    "#00ff00",
+    0,
+    0.75,
+    OFFSET_Z,
+    0,
+    0,
+    0,
+    1.5
+);
+
+eje(
+    "#0066ff",
+    0,
+    0,
+    OFFSET_Z+0.4,
+    90,
+    0,
+    0,
+    0.8
+);
+
+////////////////////////////////////////////////////////////
+// COORDENADAS X
+////////////////////////////////////////////////////////////
+
+for(let i=-4;i<=4;i++){
+
+    let x =
+    i*SCALE;
+
+    let tick =
+    document.createElement(
+        'a-cylinder'
+    );
+
+    tick.setAttribute(
+        'radius',
+        0.0015
+    );
+
+    tick.setAttribute(
+        'height',
+        0.03
+    );
+
+    tick.setAttribute(
+        'color',
+        '#ff0000'
+    );
+
+    tick.setAttribute(
+        'rotation',
+        '0 0 90'
+    );
+
+    tick.setAttribute(
+        'position',
+        `${x} 0 ${OFFSET_Z}`
+    );
+
+    grupo.appendChild(tick);
+
+    texto(
+        `${i}`,
+        x,
+        -0.05,
+        OFFSET_Z,
+        '#ff7777'
+    );
+
+}
+
+////////////////////////////////////////////////////////////
+// COORDENADAS Y
+////////////////////////////////////////////////////////////
+
+for(let i=0;i<=15;i+=3){
+
+    let y =
+    i*SCALE;
+
+    let tick =
+    document.createElement(
+        'a-cylinder'
+    );
+
+    tick.setAttribute(
+        'radius',
+        0.0015
+    );
+
+    tick.setAttribute(
+        'height',
+        0.03
+    );
+
+    tick.setAttribute(
+        'color',
+        '#00ff00'
+    );
+
+    tick.setAttribute(
+        'position',
+        `0 ${y} ${OFFSET_Z}`
+    );
+
+    grupo.appendChild(tick);
+
+    texto(
+        `${i}`,
+        -0.05,
+        y,
+        OFFSET_Z,
+        '#77ff77'
+    );
+
+}
+
+////////////////////////////////////////////////////////////
+// COORDENADAS Z
+////////////////////////////////////////////////////////////
+
+for(let i=-4;i<=4;i++){
+
+    let z =
+    OFFSET_Z + i*SCALE;
+
+    let tick =
+    document.createElement(
+        'a-cylinder'
+    );
+
+    tick.setAttribute(
+        'radius',
+        0.0015
+    );
+
+    tick.setAttribute(
+        'height',
+        0.03
+    );
+
+    tick.setAttribute(
+        'color',
+        '#0066ff'
+    );
+
+    tick.setAttribute(
+        'rotation',
+        '90 0 0'
+    );
+
+    tick.setAttribute(
+        'position',
+        `0 0 ${z}`
+    );
+
+    grupo.appendChild(tick);
+
+    texto(
+        `${i}`,
+        0.05,
+        0,
+        z,
+        '#77aaff'
+    );
+
+}
+
+////////////////////////////////////////////////////////////
+// SEGUIR CAMARA
+////////////////////////////////////////////////////////////
+
+AFRAME.registerComponent(
+
+'seguir-camara',
+
+{
+
+    tick:function(){
+
+        let cam =
+        document.querySelector(
+        '#cam'
+        );
+
+        let p =
+        cam.object3D.position;
+
+        //////////////////////////////////////////////////////
+        // MOVIMIENTO SUAVE
+        //////////////////////////////////////////////////////
+
+        grupo.object3D.position.lerp(
+
+            new THREE.Vector3(
+
+                p.x,
+
+                p.y - 0.3,
+
+                p.z
+
+            ),
+
+            0.05
+
+        );
+
+    }
+
+});
+
+scene.setAttribute(
+'seguir-camara',
+''
+);
+
+</script>
+
+</a-scene>
+
+</body>
+
+</html>
